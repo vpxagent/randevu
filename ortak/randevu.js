@@ -258,7 +258,7 @@
       el('div', { class: 'kunye' }, [
         S.adres ? el('p', { class: 'adres' }, el('a', { href: harita, target: '_blank', rel: 'noopener noreferrer' }, [S.adres, el('span', { class: 'gizli', text: ' (haritada aç, yeni sekme)' })])) : null,
         saatOzeti(),
-        ig ? el('p', { class: 'insta' }, el('a', { href: ig, target: '_blank', rel: 'noopener noreferrer' }, ['Instagram sayfamız', el('span', { class: 'gizli', text: ' (yeni sekme)' })])) : null
+        ig ? el('p', { class: 'insta' }, el('a', { href: ig, target: '_blank', rel: 'noopener noreferrer' }, [S.instagramYazisi || 'Instagram sayfamız', el('span', { class: 'gizli', text: ' (yeni sekme)' })])) : null
       ])
     ]);
     // Salon adının başladığı yer ölçülür; CSS fotoğrafı buna göre yerleştirir, ad yüzün üstüne binmez

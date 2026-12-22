@@ -1,0 +1,58 @@
+{
+  "demo": true,
+  "ad": "Lâlin Perçem",
+  "tur": "Saç ve güzellik salonu",
+  "logo": "",
+  "tema": "sakin",
+  "foto": "",
+  "adres": "Örnek Mahallesi, Perçem Sokağı No: 7, Şehitkamil / Gaziantep",
+  "haritaLinki": "",
+  "whatsapp": "905000000000",
+  "instagram": "https://www.instagram.com/vpxagent/",
+  "instagramYazisi": "VPX Agent Instagram",
+
+  "renkler": {
+    "zemin": "",
+    "metin": "",
+    "vurgu": ""
+  },
+
+  "calismaSaatleri": {
+    "pazartesi": ["10:00", "19:30"],
+    "sali": ["10:00", "19:30"],
+    "carsamba": ["10:00", "19:30"],
+    "persembe": ["10:00", "19:30"],
+    "cuma": ["10:00", "20:30"],
+    "cumartesi": ["09:00", "20:30"],
+    "pazar": null
+  },
+  "kapaliTarihler": ["2027-01-01"],
+
+  "randevu": {
+    "saatAraligi": 30,
+    "enAzKacDakikaOnce": 60,
+    "kacGunIleri": 21
+  },
+
+  "hizmetler": [
+    { "id": "kesim", "grup": "Saç", "ad": "Kesim ve fön", "sure": 60, "fiyat": 900, "foto": "../gorsel/kesim.webp" },
+    { "id": "fon", "grup": "Saç", "ad": "Fön", "sure": 30, "fiyat": 350, "foto": "../gorsel/fon.webp" },
+    { "id": "topuz", "grup": "Saç", "ad": "Topuz ve özel gün saçı", "sure": 90, "fiyat": 1800, "foto": "../gorsel/topuz.webp" },
+    { "id": "dip", "grup": "Renk", "ad": "Dip boya", "sure": 90, "fiyat": 1600, "foto": "../gorsel/dip.webp" },
+    { "id": "rofle", "grup": "Renk", "ad": "Röfle ve ton açma", "sure": 180, "fiyat": 4200, "baslayan": true, "foto": "../gorsel/rofle.webp" },
+    { "id": "manikur", "grup": "Tırnak ve kaş", "ad": "Manikür", "sure": 45, "fiyat": 450, "foto": "../gorsel/manikur.webp" },
+    { "id": "kalici", "grup": "Tırnak ve kaş", "ad": "Kalıcı oje", "sure": 60, "fiyat": 650, "foto": "../gorsel/kalici.webp" },
+    { "id": "kas", "grup": "Tırnak ve kaş", "ad": "Kaş şekillendirme", "sure": 30, "fiyat": 300, "foto": "../gorsel/kas.webp" }
+  ],
+
+  "personel": [
+    { "id": "sevda", "ad": "Sevda", "gorev": "Renk ve kesim", "foto": "", "hizmetler": ["kesim", "fon", "topuz", "dip", "rofle"], "izinGunleri": ["sali"] },
+    { "id": "emre", "ad": "Emre", "gorev": "Kesim ve fön", "foto": "", "hizmetler": ["kesim", "fon", "topuz"], "izinGunleri": [] },
+    { "id": "ilgin", "ad": "Ilgın", "gorev": "Tırnak ve kaş", "foto": "", "hizmetler": ["manikur", "kalici", "kas", "fon"], "izinGunleri": ["persembe"] }
+  ],
+
+  "doluSaatler": [
+    { "tarih": "2026-12-24", "saat": "14:00", "sure": 60, "personel": "hepsi" }
+  ],
+  "ornekDoluluk": true
+}
