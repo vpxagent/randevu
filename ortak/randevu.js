@@ -77,6 +77,7 @@
       if (!x.id || !x.ad) h.push('Bir hizmetin "id" ya da "ad" alanı eksik.');
       if (idler.indexOf(x.id) > -1) h.push('Aynı hizmet "id" iki kez yazılmış: ' + x.id);
       idler.push(x.id);
+      if (x.foto !== undefined && typeof x.foto !== 'string') h.push('"' + (x.ad || x.id) + '" için "foto" bir dosya yolu olmalı. Örnek: "gorsel/kesim.webp".');
       if (!sayiMi(x.sure, 5, 720) || !sayiMi(x.fiyat, 0, 1e6)) h.push('"' + (x.ad || x.id) + '" için "sure" ve "fiyat" tırnaksız sayı olmalı.');
     });
     if (!Array.isArray(s.personel) || !s.personel.length) h.push('"personel" boş.');
@@ -109,22 +110,29 @@
   function okunur(zemin, adaylar) { return adaylar.concat([[0, 0, 0], [255, 255, 255]]).filter(function (c) { return karsitlik(zemin, c) >= 4.5; })[0]; }
   function renkleriUygula(r) {
     r = r || {};
-    var zemin = rgb(r.zemin) || rgb('#1F1418');
+    var zemin = rgb(r.zemin) || rgb('#FDE6EC');
     // Yazı hem zeminde hem de alt çubuk gibi hafif tonlu yüzeylerde okunmalı
     function ton(c) { return karistir(zemin, c, .07); }
-    var metin = [rgb(r.metin) || rgb('#F3DDE0'), [0, 0, 0], [255, 255, 255]].filter(function (c) { return karsitlik(ton(c), c) >= 4.5 && karsitlik(zemin, c) >= 4.5; })[0]
+    var metin = [rgb(r.metin) || rgb('#B5134A'), [0, 0, 0], [255, 255, 255]].filter(function (c) { return karsitlik(ton(c), c) >= 4.5 && karsitlik(zemin, c) >= 4.5; })[0]
       || okunur(zemin, []);
     var yuzey = ton(metin);
-    var vurgu = rgb(r.vurgu) || rgb('#E9B949');
+    var vurgu = rgb(r.vurgu) || rgb('#FFE07A');
     var soluk = metin;
     // İkincil metin: en zor yüzeyde bile 4,8:1 altına inmeden soluklaştırılır
     for (var o = .05; o < .5 && Math.min(karsitlik(zemin, karistir(metin, zemin, o)), karsitlik(yuzey, karistir(metin, zemin, o))) >= 4.8; o += .05) soluk = karistir(metin, zemin, o);
     // Kutu kenarı: her renk seçiminde en az 3:1 karşıtlık
     var kenar = metin;
     for (o = .5; o < 1; o += .05) if (karsitlik(yuzey, karistir(zemin, metin, o)) >= 3) { kenar = karistir(zemin, metin, o); break; }
+    // Uzun yazılar için ana rengin koyusu; civa üstündeki yazı da en koyu metal tonunda okunmalı
+    var koyu = karistir(metin, [30, 0, 14], .62);
+    if (karsitlik(zemin, koyu) < 7) koyu = metin;
+    var gumus = karistir(zemin, metin, .1); // Pembe metal: logo, baş harfler, ikincil düğmeler
+    function enKoyuMetal(c) { return c.map(function (x) { return x * .7; }); }
     var t = {
+      koyu: koyu, gumus: gumus, 'civa-yazi': okunur(enKoyuMetal(gumus), [koyu]), 'vurgu-yazi': okunur(enKoyuMetal(vurgu), [koyu]),
       zemin: zemin, metin: metin, soluk: soluk, vurgu: vurgu,
       cizgi: karistir(zemin, metin, .22), yuzey: yuzey, kenar: kenar, bos: kenar,
+      'secim-yazi': okunur(metin, [[255, 255, 255]]),
       'metin-ustu': okunur(metin, [zemin]), 'vurgu-ustu': okunur(vurgu, [zemin, metin])
     };
     Object.keys(t).forEach(function (k) { document.documentElement.style.setProperty('--' + k, 'rgb(' + t[k].join(',') + ')'); });
@@ -213,36 +221,58 @@
       return el('div', {}, [el('dt', { text: GUN_ADI[g.a] + (g.a === g.b ? '' : '–' + GUN_ADI[g.b]) }), el('dd', { text: g.y })]);
     }));
   }
+  function harfLogosu() { // Logo yoksa salon adının baş harflerinden civa damlası
+    var harf = S.ad.trim().split(/\s+/).slice(0, 2).map(function (k) { return k.charAt(0).toLocaleUpperCase('tr'); }).join('');
+    return el('span', { class: 'logo harf civa', 'aria-hidden': 'true' }, el('span', { text: harf }));
+  }
   function ust() {
     var foto = yerelGorsel(S.foto), logo = yerelGorsel(S.logo), ig = guvenliLink(S.instagram);
     var harita = guvenliLink(S.haritaLinki) || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(S.ad + ' ' + S.adres);
-    return el('header', { class: 'ust' }, [
-      el('div', { class: 'ayna' }, foto ? el('img', { src: foto, alt: S.ad + ' salonundan bir görünüm' }) : el('span', { text: 'Salon fotoğrafı buraya gelecek' })),
-      logo ? el('img', { class: 'logo', src: logo, alt: S.ad + ' logosu' }) : el('span', { class: 'logo bos', text: 'Logo alanı' }),
-      el('h1', { text: S.ad }),
-      S.tur ? el('p', { class: 'tur', text: S.tur }) : null,
+    // Ad hangi uzunlukta olursa olsun sığsın diye başlık boyu harf sayısından hesaplanır
+    var kok = document.documentElement.style;
+    kok.setProperty('--ad-boy', S.ad.length); kok.setProperty('--kelime-boy', Math.max.apply(null, S.ad.split(/\s+/).map(function (k) { return k.length; })));
+    var ust = el('header', { class: 'ust' + (foto ? '' : ' fotosuz') }, [
+      foto ? el('div', { class: 'kahraman' }, el('img', { src: foto, alt: '', fetchpriority: 'high' })) : null,
+      el('div', { class: 'kimlik' }, [
+        logo ? el('img', { class: 'logo', src: logo, alt: S.ad + ' logosu' }) : harfLogosu(),
+        el('h1', {}, S.ad.split(' ').map(function (k, i) { return el('span', { text: (i ? ' ' : '') + k }); })),
+        S.tur ? el('p', { class: 'tur', text: S.tur }) : null,
+        el('a', { class: 'dugme ana basla', href: '#randevu', text: 'Randevu al', onclick: function (e) { e.preventDefault(); kutu.akis.scrollIntoView({ block: 'start' }); kutu.baslik.focus({ preventScroll: true }); } })
+      ]),
       el('div', { class: 'kunye' }, [
-        S.adres ? el('p', {}, el('a', { href: harita, target: '_blank', rel: 'noopener noreferrer' }, [S.adres, el('span', { class: 'gizli', text: ' (haritada aç, yeni sekme)' })])) : null,
+        S.adres ? el('p', { class: 'adres' }, el('a', { href: harita, target: '_blank', rel: 'noopener noreferrer' }, [S.adres, el('span', { class: 'gizli', text: ' (haritada aç, yeni sekme)' })])) : null,
         saatOzeti(),
-        ig ? el('p', {}, el('a', { href: ig, target: '_blank', rel: 'noopener noreferrer' }, ['Instagram sayfamız', el('span', { class: 'gizli', text: ' (yeni sekme)' })])) : null
+        ig ? el('p', { class: 'insta' }, el('a', { href: ig, target: '_blank', rel: 'noopener noreferrer' }, ['Instagram sayfamız', el('span', { class: 'gizli', text: ' (yeni sekme)' })])) : null
       ])
     ]);
+    // Salon adının başladığı yer ölçülür; CSS fotoğrafı buna göre yerleştirir, ad yüzün üstüne binmez
+    var ad = ust.querySelector('h1');
+    function olc() { ust.style.setProperty('--ad-ust', Math.round(ad.getBoundingClientRect().top - ust.getBoundingClientRect().top) + 'px'); }
+    if (foto && window.ResizeObserver) { var goz = new ResizeObserver(olc); goz.observe(ust); goz.observe(ad); goz.observe(ust.querySelector('.kunye')); }
+    return ust;
   }
 
-  /* ---------- Seçilebilir öğe: bütün seçimler aynı dalga dolgusunu kullanır ---------- */
+  /* ---------- Seçilebilir öğe: bütün seçimler aynı ahududu dolguyu kullanır; renk dokunulan noktadan yayılır ---------- */
   function secenek(o) {
     var giris = el('input', { type: o.tip, name: o.grup, value: o.deger, checked: o.secili, disabled: o.kapali, onchange: o.degisince, 'aria-describedby': o.aciklayan });
-    return el('label', { class: 'sec ' + o.sinif + (o.kapali ? ' kapali' : '') }, [giris, el('span', { class: 'dalga', 'aria-hidden': 'true' }), el('span', { class: 'ic' }, o.icerik)]);
+    return el('label', {
+      class: 'sec ' + o.sinif + (o.kapali ? ' kapali' : ''),
+      onpointerdown: function (e) {
+        var m = this.querySelector('.metal'), k = m.getBoundingClientRect();
+        m.style.setProperty('--x', (e.clientX - k.left) + 'px'); m.style.setProperty('--y', (e.clientY - k.top) + 'px');
+      }
+    }, [giris, o.on || null, el('span', { class: 'govde' }, [el('span', { class: 'metal civa', 'aria-hidden': 'true' }), el('span', { class: 'ic' }, o.icerik)])]);
   }
 
   /* ---------- Adımlar ---------- */
   function adimHizmet() {
     var gruplar = [];
     S.hizmetler.forEach(function (h) { var g = h.grup || 'Hizmetler'; if (gruplar.indexOf(g) < 0) gruplar.push(g); });
+    kutu.adim.style.setProperty('--grup', gruplar.length);
     return gruplar.map(function (g) {
       return el('fieldset', { class: 'liste' }, [el('legend', { text: g })].concat(S.hizmetler.filter(function (h) { return (h.grup || 'Hizmetler') === g; }).map(function (h) {
         return secenek({
-          tip: 'checkbox', grup: 'hizmet', deger: h.id, sinif: 'hizmet', secili: secim.hizmetler.indexOf(h.id) > -1,
+          tip: 'checkbox', grup: 'hizmet', deger: h.id, sinif: 'hizmet' + (yerelGorsel(h.foto) ? '' : ' yazili'), secili: secim.hizmetler.indexOf(h.id) > -1,
           degisince: function (e) {
             secim.hizmetler = secim.hizmetler.filter(function (id) { return id !== h.id; });
             if (e.target.checked) secim.hizmetler.push(h.id);
@@ -252,7 +282,10 @@
             uyar(y.length ? '' : 'Bu hizmetlerin hepsini tek kişi yapamıyor. Lütfen ayrı randevu alın ya da birini çıkarın.');
             cubuguYenile();
           },
-          icerik: [el('span', { class: 'ad', text: h.ad }), el('span', { class: 'sure', text: sureYaz(h.sure) }), el('span', { class: 'fiyat', text: tl(h.fiyat) + (h.baslayan ? ' ve üzeri' : '') })]
+          on: yerelGorsel(h.foto) ? el('span', { class: 'gorsel' }, el('img', { src: h.foto, alt: '', loading: 'lazy', onerror: function () { // Dosya bulunamazsa yazılı karta döner
+            var k = this.closest('.hizmet'); if (k) { k.classList.add('yazili'); this.parentNode.remove(); }
+          } })) : null,
+          icerik: [el('span', { class: 'ad', text: h.ad }), el('span', { class: 'sure', text: sureYaz(h.sure) }), el('span', { class: 'fiyat' }, [tl(h.fiyat), h.baslayan ? el('small', { text: ' ve üzeri' }) : null]), el('span', { class: 'damla', 'aria-hidden': 'true' })]
         });
       })));
     });
@@ -270,7 +303,7 @@
           uyar(''); cubuguYenile();
         },
         icerik: [
-          foto ? el('img', { class: 'yuz', src: foto, alt: '' }) : el('span', { class: 'yuz', 'aria-hidden': 'true', text: p.id === 'farketmez' ? '?' : p.ad.charAt(0) }),
+          foto ? el('img', { class: 'yuz', src: foto, alt: '' }) : el('span', { class: 'yuz harf civa', 'aria-hidden': 'true' }, el('span', { text: p.id === 'farketmez' ? '?' : p.ad.charAt(0) })),
           el('span', { class: 'ad', text: p.ad }), el('span', { class: 'sure', text: p.gorev || '' })
         ]
       });
@@ -314,7 +347,7 @@
       el('div', { class: 'gun-adlari', 'aria-hidden': 'true' }, GUN_KISA.map(function (g) { return el('span', { text: g }); })),
       el('fieldset', { class: 'takvim' }, [el('legend', { class: 'gizli', text: 'Gün' })].concat(takvim)),
       saatKutusu, saatDuyuru,
-      el('p', { class: 'ipucu', text: 'Üstü çizili saatler dolu. Kesin onayı salon WhatsApp\'tan verir.' })
+      el('p', { class: 'ipucu', text: 'Gri ve üstü çizili saatler dolu. Kesin onayı salon WhatsApp\'tan verir.' }), secilenGorseller()
     ];
   }
 
@@ -330,12 +363,12 @@
       alan({ id: 'ad', etiket: 'Adınız ve soyadınız', tip: 'text', oto: 'name', enCok: 60 }),
       alan({ id: 'telefon', etiket: 'Cep telefonunuz', tip: 'tel', oto: 'tel', klavye: 'tel', enCok: 20 }),
       el('div', { class: 'onay-satiri' }, [
-        secenek({ tip: 'checkbox', grup: 'onay', deger: 'evet', sinif: 'onay', aciklayan: 'onay-hata', secili: secim.onay, degisince: function (e) { secim.onay = e.target.checked; e.target.removeAttribute('aria-invalid'); document.getElementById('onay-hata').textContent = ''; }, icerik: [el('span', { text: KVKK.onay })] }),
+        secenek({ tip: 'checkbox', grup: 'onay', deger: 'evet', sinif: 'onay', aciklayan: 'onay-hata', secili: secim.onay, degisince: function (e) { secim.onay = e.target.checked; e.target.removeAttribute('aria-invalid'); document.getElementById('onay-hata').textContent = ''; }, icerik: [el('span', { class: 'damla', 'aria-hidden': 'true' }), el('span', { text: KVKK.onay })] }),
         el('p', { class: 'alan-hatasi', id: 'onay-hata' })
       ]),
       el('details', { class: 'kvkk' }, [el('summary', { text: 'Aydınlatma metnini oku' })].concat(KVKK.metin.map(function (m) {
         return el('p', {}, [el('b', { text: m[0] + ' ' }), m[1].replace(/\{(\w+)\}/g, function (_, k) { return d[k]; })]);
-      })))
+      }))), secilenGorseller()
     ];
   }
 
@@ -347,9 +380,15 @@
     ].map(function (r) { return el('div', {}, [el('dt', { text: r[0] }), el('dd', { text: r[1] })]); })
       .concat(el('div', { class: 'toplam' }, [el('dt', { text: 'Fiyat' }), el('dd', { text: fiyatYaz() })])));
   }
+  function secilenGorseller() { // Geniş ekranda formun altını seçilen hizmetlerin fotoğrafları, fotoğraf yoksa adları doldurur
+    return el('div', { class: 'secilenler', 'aria-hidden': 'true' }, secili().slice(0, 4).map(function (h) {
+      function sozlu() { return el('span', { class: 'sozlu', text: h.ad }); }
+      return yerelGorsel(h.foto) ? el('img', { src: h.foto, alt: '', onerror: function () { this.replaceWith(sozlu()); } }) : sozlu();
+    }));
+  }
   function demoNotu() { return S.demo ? el('p', { class: 'demo-notu', text: 'Bu bir örnek sayfa. Mesaj "deneme" diye gider, gerçek randevu oluşmaz.' }) : null; }
   function adimOzet() {
-    return [ozetListesi(), demoNotu() || '', el('p', { class: 'ipucu', text: 'Gönder dediğinizde WhatsApp açılır. Mesaj hazır gelir, siz yalnızca WhatsApp\'ın gönder tuşuna basarsınız.' })];
+    return [ozetListesi(), demoNotu() || '', el('p', { class: 'ipucu', text: 'Gönder dediğinizde WhatsApp açılır. Mesaj hazır gelir, siz yalnızca WhatsApp\'ın gönder tuşuna basarsınız.' }), secilenGorseller()];
   }
 
   function bitti() {
@@ -361,25 +400,46 @@
       demoNotu() || '',
       ozetListesi(),
       el('div', { class: 'son-dugmeler' }, [
-        el('a', { class: 'dugme ikincil', href: waLinki(), target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp mesajını yeniden aç' }),
+        el('a', { class: 'dugme', href: waLinki(), target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp mesajını yeniden aç' }),
         el('button', {
-          class: 'dugme ikincil', type: 'button', text: 'Mesajı kopyala', onclick: function () {
+          class: 'dugme', type: 'button', text: 'Mesajı kopyala', onclick: function () {
             var p = navigator.clipboard ? navigator.clipboard.writeText(mesaj()) : Promise.reject();
             p.then(function () { durum.textContent = 'Mesaj kopyalandı. WhatsApp\'ta salona yapıştırıp gönderebilirsiniz.'; },
               function () { durum.textContent = 'Kopyalanamadı. "WhatsApp mesajını yeniden aç" düğmesini kullanın.'; });
           }
         }),
-        el('button', { class: 'dugme ikincil', type: 'button', text: 'Yeni randevu al', onclick: function () { location.replace(location.pathname + location.search); } })
-      ]), durum);
-    kutu.akis.querySelector('h2').focus();
-    scrollTo(0, 0);
+        el('button', { class: 'dugme', type: 'button', text: 'Yeni randevu al', onclick: function () { location.replace(location.pathname + location.search); } })
+      ]), durum, secilenGorseller());
+    kutu.akis.querySelector('h2').focus({ preventScroll: true });
+    kutu.akis.scrollIntoView({ block: 'start' });
   }
 
   /* ---------- Akış ---------- */
   function uyar(t) { kutu.uyari.textContent = t; }
-  function cubuguYenile() {
+  function kisaTarih(iso) { var p = iso.split('-'); return +p[2] + ' ' + AY_ADI[+p[1] - 1] + ' ' + GUN_ADI[haftaGunu(iso)]; }
+  function canliVeri() { // Seçildikçe dolan özet; henüz seçilmeyenler null kalır
     var n = secim.hizmetler.length;
-    kutu.ozet.replaceChildren(el('b', { text: n ? fiyatYaz() : 'Hizmet seçin' }), n ? el('span', { text: n + ' hizmet, ' + sureYaz(toplamSure()) }) : '');
+    return {
+      hizmet: n ? secili().map(function (h) { return h.ad; }).join(', ') : null,
+      kisi: secim.adim > 0 || secim.personel !== 'farketmez' ? personelAdi() : null,
+      gun: secim.tarih ? kisaTarih(secim.tarih) : null,
+      saat: secim.saat !== null ? saatYaz(secim.saat) : null,
+      sure: n ? sureYaz(toplamSure()) : null, fiyat: n ? fiyatYaz() : null
+    };
+  }
+  function canliOzet(v) { // Bilgisayarda sağdaki sütun: satır satır dolan randevu kartı
+    return [
+      el('h2', { text: 'Randevunuz' }),
+      el('dl', {}, [['Hizmet', v.hizmet], ['Kişi', v.kisi], ['Gün', v.gun], ['Saat', v.saat], ['Süre', v.sure]].map(function (r) {
+        return el('div', { class: r[1] ? 'dolu' : '' }, [el('span', { class: 'damla', 'aria-hidden': 'true' }), el('dt', { text: r[0] }), el('dd', { text: r[1] || 'Seçilmedi' })]);
+      })),
+      el('p', { class: 'tutar' }, [el('span', { text: 'Toplam' }), el('b', { text: v.fiyat || '0 TL' })])
+    ];
+  }
+  function cubuguYenile() {
+    var n = secim.hizmetler.length, v = canliVeri();
+    kutu.ozet.replaceChildren(el('b', { text: n ? fiyatYaz() : 'Hizmet seçin' }), n ? el('span', { text: v.saat ? v.gun + ', ' + v.saat : n + ' hizmet, ' + sureYaz(toplamSure()) }) : '');
+    kutu.canli.replaceChildren.apply(kutu.canli, canliOzet(v));
     if (secim.adim === 4) kutu.ileri.href = waLinki();
   }
   function gecerli(adim) {
@@ -415,15 +475,16 @@
   function ciz() {
     var a = ADIMLAR[secim.adim], son = secim.adim === 4;
     kutu.ilerleme.setAttribute('aria-label', 'Adım ' + (secim.adim + 1) + ' / 5: ' + a.ad);
-    [].forEach.call(kutu.ilerleme.children, function (c, i) { c.className = i <= secim.adim ? 'dolu' : ''; });
+    kutu.ilerleme.style.setProperty('--oran', (secim.adim + 1) * 20 + '%');
+    document.body.dataset.adim = secim.adim;
     kutu.baslik.textContent = a.baslik;
     kutu.adim.replaceChildren.apply(kutu.adim, [].concat([adimHizmet, adimKisi, adimGun, adimBilgi, adimOzet][secim.adim]()));
     uyar('');
     kutu.geri.hidden = secim.adim === 0;
     // Son adımda gerçek bir bağlantı kullanılır: uygulama içi tarayıcılar açılır pencereyi engelleyebilir
     var ileri = son
-      ? el('a', { class: 'dugme gonder', href: waLinki(), target: '_blank', rel: 'noopener noreferrer', text: a.ileri, onclick: gonder })
-      : el('button', { class: 'dugme', type: 'button', text: a.ileri, onclick: function () { if (gecerli(secim.adim)) git(secim.adim + 1, true); } });
+      ? el('a', { class: 'dugme ana gonder', href: waLinki(), target: '_blank', rel: 'noopener noreferrer', text: a.ileri, onclick: gonder })
+      : el('button', { class: 'dugme ana', type: 'button', text: a.ileri, onclick: function () { if (gecerli(secim.adim)) git(secim.adim + 1, true); } });
     kutu.ileri.replaceWith(ileri); kutu.ileri = ileri;
     cubuguYenile();
   }
@@ -438,20 +499,21 @@
   function kur() {
     document.title = S.ad + ' | Randevu al';
     renkleriUygula(S.renkler);
-    kutu.ilerleme = el('div', { class: 'ilerleme', id: 'ilerleme', role: 'img' }, ADIMLAR.map(function () { return el('i'); }));
+    kutu.ilerleme = el('div', { class: 'ilerleme', id: 'ilerleme', role: 'img' }, el('i', { class: 'civa' }));
     kutu.baslik = el('h2', { tabindex: '-1', 'aria-describedby': 'ilerleme' });
     kutu.adim = el('div', { class: 'adim' });
     kutu.uyari = el('p', { class: 'uyari', role: 'alert' });
-    kutu.geri = el('button', { class: 'geri', type: 'button', text: 'Geri', onclick: function () { history.back(); } });
+    kutu.geri = el('button', { class: 'dugme geri', type: 'button', text: 'Geri', onclick: function () { history.back(); } });
     kutu.ozet = el('p', { class: 'cubuk-ozet' });
     kutu.ileri = el('span');
     kutu.akis = el('main', { class: 'akis', id: 'randevu' }, [
-      kutu.ilerleme, kutu.baslik, kutu.adim,
-      el('div', { class: 'cubuk' }, [kutu.uyari, kutu.geri, kutu.ozet, kutu.ileri])
+      kutu.ilerleme, kutu.baslik, kutu.adim
     ]);
+    kutu.canli = el('div', { class: 'canli' });
+    kutu.cubuk = el('section', { class: 'cubuk', 'aria-label': 'Seçimleriniz' }, [kutu.canli, kutu.uyari, kutu.geri, kutu.ozet, kutu.ileri]);
     sayfa.replaceChildren(
       S.demo ? el('p', { class: 'demo', text: 'Örnek sayfadır, gerçek randevu oluşturmaz.' }) : '',
-      el('div', { class: 'duzen' }, [ust(), kutu.akis]));
+      el('div', { class: 'duzen' }, [ust(), el('div', { class: 'alan-randevu' }, [kutu.akis, kutu.cubuk])]));
     history.replaceState({ adim: 0 }, '');
     addEventListener('popstate', function (e) {
       if (document.body.classList.contains('bitti')) { location.reload(); return; }

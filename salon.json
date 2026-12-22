@@ -3,16 +3,16 @@
   "ad": "Lâlin Perçem",
   "tur": "Saç ve güzellik salonu",
   "logo": "",
-  "foto": "",
-  "adres": "Örnek Mahallesi, Ayna Sokağı No: 7, Kadıköy / İstanbul",
+  "foto": "gorsel/kahraman.webp",
+  "adres": "Örnek Mahallesi, Perçem Sokağı No: 7, Şehitkamil / Gaziantep",
   "haritaLinki": "",
   "whatsapp": "905000000000",
   "instagram": "https://www.instagram.com/",
 
   "renkler": {
-    "zemin": "#1F1418",
-    "metin": "#F3DDE0",
-    "vurgu": "#E9B949"
+    "zemin": "#FDE6EC",
+    "metin": "#B5134A",
+    "vurgu": "#FFE07A"
   },
 
   "calismaSaatleri": {
@@ -33,14 +33,14 @@
   },
 
   "hizmetler": [
-    { "id": "kesim", "grup": "Saç", "ad": "Kesim ve fön", "sure": 60, "fiyat": 900 },
-    { "id": "fon", "grup": "Saç", "ad": "Fön", "sure": 30, "fiyat": 350 },
-    { "id": "topuz", "grup": "Saç", "ad": "Topuz ve özel gün saçı", "sure": 90, "fiyat": 1800 },
-    { "id": "dip", "grup": "Renk", "ad": "Dip boya", "sure": 90, "fiyat": 1600 },
-    { "id": "rofle", "grup": "Renk", "ad": "Röfle ve ton açma", "sure": 180, "fiyat": 4200, "baslayan": true },
-    { "id": "manikur", "grup": "Tırnak ve kaş", "ad": "Manikür", "sure": 45, "fiyat": 450 },
-    { "id": "kalici", "grup": "Tırnak ve kaş", "ad": "Kalıcı oje", "sure": 60, "fiyat": 650 },
-    { "id": "kas", "grup": "Tırnak ve kaş", "ad": "Kaş şekillendirme", "sure": 30, "fiyat": 300 }
+    { "id": "kesim", "grup": "Saç", "ad": "Kesim ve fön", "sure": 60, "fiyat": 900, "foto": "gorsel/kesim.webp" },
+    { "id": "fon", "grup": "Saç", "ad": "Fön", "sure": 30, "fiyat": 350, "foto": "gorsel/fon.webp" },
+    { "id": "topuz", "grup": "Saç", "ad": "Topuz ve özel gün saçı", "sure": 90, "fiyat": 1800, "foto": "gorsel/topuz.webp" },
+    { "id": "dip", "grup": "Renk", "ad": "Dip boya", "sure": 90, "fiyat": 1600, "foto": "gorsel/dip.webp" },
+    { "id": "rofle", "grup": "Renk", "ad": "Röfle ve ton açma", "sure": 180, "fiyat": 4200, "baslayan": true, "foto": "gorsel/rofle.webp" },
+    { "id": "manikur", "grup": "Tırnak ve kaş", "ad": "Manikür", "sure": 45, "fiyat": 450, "foto": "gorsel/manikur.webp" },
+    { "id": "kalici", "grup": "Tırnak ve kaş", "ad": "Kalıcı oje", "sure": 60, "fiyat": 650, "foto": "gorsel/kalici.webp" },
+    { "id": "kas", "grup": "Tırnak ve kaş", "ad": "Kaş şekillendirme", "sure": 30, "fiyat": 300, "foto": "gorsel/kas.webp" }
   ],
 
   "personel": [
