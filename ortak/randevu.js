@@ -64,6 +64,9 @@
     [['saatAraligi', 5, 240], ['enAzKacDakikaOnce', 0, 10080], ['kacGunIleri', 1, 90]].forEach(function (a) {
       if (r[a[0]] !== undefined && !sayiMi(r[a[0]], a[1], a[2])) h.push('"' + a[0] + '" ' + a[1] + ' ile ' + a[2] + ' arasında, tırnaksız sayı olmalı.');
     });
+    if (s.tema && !TEMALAR.hasOwnProperty(s.tema)) h.push('"tema" yalnızca "canli" ya da "sakin" olabilir.');
+    ['zemin', 'metin', 'vurgu'].forEach(function (k) { var v = (s.renkler || {})[k]; if (v && !rgb(v)) h.push('"renkler" içinde "' + k + '" hatalı. Örnek: "#4A2C1F". Temanın rengi kalsın isterseniz boş bırakın.'); });
+    if (s.foto !== undefined && typeof s.foto !== 'string') h.push('"foto" bir dosya yolu olmalı. Örnek: "salon.jpg". Boş bırakırsanız temanın fotoğrafı görünür.');
     if (!s.ad) h.push('"ad" boş: salonun adını yazın.');
     if (!/^90\d{10}$/.test(s.whatsapp || '')) h.push('"whatsapp" 90 ile başlayan 12 rakam olmalı. Örnek: 905321234567. Boşluk ve + koymayın.');
     if (!s.calismaSaatleri) h.push('"calismaSaatleri" yok.');
@@ -102,6 +105,16 @@
     ]));
   }
 
+  /* ---------- Temalar: yalnızca renk ve ana fotoğraf değişir, düzen aynı kalır ----------
+     salon.json "tema" ile seçilir. "renkler" ve "foto" doldurulursa temanın yerine geçer. */
+  var ORTAK_GORSEL = new URL('../gorsel/', document.currentScript.src).pathname;
+  var TEMALAR = {
+    canli: { zemin: '#FDE6EC', metin: '#B5134A', vurgu: '#FFE07A', derin: [30, 0, 14], foto: 'kahraman.webp', fotoZemini: '#FD809D', suzgec: 'none' },
+    sakin: { zemin: '#F7F4EF', metin: '#4A2C1F', vurgu: '#A9D3F5', derin: [28, 15, 10], foto: 'sakin.webp', fotoZemini: '#F0E8DE', suzgec: 'saturate(.5) sepia(.28)' }
+  };
+  function tema() { return TEMALAR[S.tema || 'canli']; }
+  function anaFoto() { return S.foto === 'yok' ? null : yerelGorsel(S.foto) || ORTAK_GORSEL + tema().foto; }
+
   /* ---------- Renkler: üç renkten bütün tonlar türetilir ---------- */
   function rgb(hex) { var m = /^#([0-9a-f]{6})$/i.exec(hex || ''); return m ? [0, 2, 4].map(function (i) { return parseInt(m[1].substr(i, 2), 16); }) : null; }
   function karistir(a, b, oran) { return a.map(function (x, i) { return Math.round(x + (b[i] - x) * oran); }); }
@@ -110,13 +123,13 @@
   function okunur(zemin, adaylar) { return adaylar.concat([[0, 0, 0], [255, 255, 255]]).filter(function (c) { return karsitlik(zemin, c) >= 4.5; })[0]; }
   function renkleriUygula(r) {
     r = r || {};
-    var zemin = rgb(r.zemin) || rgb('#FDE6EC');
+    var T = tema(), zemin = rgb(r.zemin) || rgb(T.zemin);
     // Yazı hem zeminde hem de alt çubuk gibi hafif tonlu yüzeylerde okunmalı
     function ton(c) { return karistir(zemin, c, .07); }
-    var metin = [rgb(r.metin) || rgb('#B5134A'), [0, 0, 0], [255, 255, 255]].filter(function (c) { return karsitlik(ton(c), c) >= 4.5 && karsitlik(zemin, c) >= 4.5; })[0]
+    var metin = [rgb(r.metin) || rgb(T.metin), [0, 0, 0], [255, 255, 255]].filter(function (c) { return karsitlik(ton(c), c) >= 4.5 && karsitlik(zemin, c) >= 4.5; })[0]
       || okunur(zemin, []);
     var yuzey = ton(metin);
-    var vurgu = rgb(r.vurgu) || rgb('#FFE07A');
+    var vurgu = rgb(r.vurgu) || rgb(T.vurgu);
     var soluk = metin;
     // İkincil metin: en zor yüzeyde bile 4,8:1 altına inmeden soluklaştırılır
     for (var o = .05; o < .5 && Math.min(karsitlik(zemin, karistir(metin, zemin, o)), karsitlik(yuzey, karistir(metin, zemin, o))) >= 4.8; o += .05) soluk = karistir(metin, zemin, o);
@@ -124,18 +137,21 @@
     var kenar = metin;
     for (o = .5; o < 1; o += .05) if (karsitlik(yuzey, karistir(zemin, metin, o)) >= 3) { kenar = karistir(zemin, metin, o); break; }
     // Uzun yazılar için ana rengin koyusu; civa üstündeki yazı da en koyu metal tonunda okunmalı
-    var koyu = karistir(metin, [30, 0, 14], .62);
+    var koyu = karistir(metin, !rgb(r.metin) && T.derin || metin.map(function (x) { return x * .17; }), .62);
     if (karsitlik(zemin, koyu) < 7) koyu = metin;
-    var gumus = karistir(zemin, metin, .1); // Pembe metal: logo, baş harfler, ikincil düğmeler
+    var gumus = karistir(zemin, metin, .1); // Zemin tonunda metal: logo, baş harfler, ikincil düğmeler
     function enKoyuMetal(c) { return c.map(function (x) { return x * .7; }); }
     var t = {
       koyu: koyu, gumus: gumus, 'civa-yazi': okunur(enKoyuMetal(gumus), [koyu]), 'vurgu-yazi': okunur(enKoyuMetal(vurgu), [koyu]),
       zemin: zemin, metin: metin, soluk: soluk, vurgu: vurgu,
       cizgi: karistir(zemin, metin, .22), yuzey: yuzey, kenar: kenar, bos: kenar,
+      gri: karistir([222, 221, 222], zemin, .15), // Kapalı ve dolu: her temada nötr gri
+      'foto-zemini': yerelGorsel(S.foto) ? karistir(zemin, metin, .22) : rgb(T.fotoZemini),
       'secim-yazi': okunur(metin, [[255, 255, 255]]),
       'metin-ustu': okunur(metin, [zemin]), 'vurgu-ustu': okunur(vurgu, [zemin, metin])
     };
     Object.keys(t).forEach(function (k) { document.documentElement.style.setProperty('--' + k, 'rgb(' + t[k].join(',') + ')'); });
+    document.documentElement.style.setProperty('--suzgec', T.suzgec);
     document.head.append(el('meta', { name: 'theme-color', content: 'rgb(' + zemin.join(',') + ')' }));
   }
 
@@ -226,7 +242,7 @@
     return el('span', { class: 'logo harf civa', 'aria-hidden': 'true' }, el('span', { text: harf }));
   }
   function ust() {
-    var foto = yerelGorsel(S.foto), logo = yerelGorsel(S.logo), ig = guvenliLink(S.instagram);
+    var foto = anaFoto(), logo = yerelGorsel(S.logo), ig = guvenliLink(S.instagram);
     var harita = guvenliLink(S.haritaLinki) || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(S.ad + ' ' + S.adres);
     // Ad hangi uzunlukta olursa olsun sığsın diye başlık boyu harf sayısından hesaplanır
     var kok = document.documentElement.style;
@@ -321,7 +337,7 @@
       var kapali = !mesai(g), dolu = !kapali && !saatler(g).some(function (s) { return s.bos; });
       var alt = kapali ? 'Kapalı' : dolu ? 'Dolu' : g === bugun ? 'Bugün' : AY_ADI[+g.slice(5, 7) - 1].slice(0, 3);
       return secenek({
-        tip: 'radio', grup: 'gun', deger: g, sinif: 'gun', kapali: kapali || dolu, secili: secim.tarih === g,
+        tip: 'radio', grup: 'gun', deger: g, sinif: 'gun' + (dolu ? ' tutulu' : ''), kapali: kapali || dolu, secili: secim.tarih === g,
         degisince: function () { secim.tarih = g; secim.saat = null; uyar(''); saatleriCiz(); cubuguYenile(); },
         icerik: [el('span', { class: 'gizli', text: tarihYaz(g) + (g === bugun ? ', bugün' : '') + (kapali ? ', kapalı' : dolu ? ', boş saat yok' : '') }), el('b', { 'aria-hidden': 'true', text: +g.slice(8) }), el('small', { 'aria-hidden': 'true', text: alt })]
       });
@@ -335,7 +351,7 @@
         if (!l.length) return '';
         return el('fieldset', { class: 'saat-grubu' }, [el('legend', { text: d[0] })].concat(l.map(function (s) {
           return secenek({
-            tip: 'radio', grup: 'saat', deger: s.dakika, sinif: 'saat', kapali: !s.bos, secili: secim.saat === s.dakika,
+            tip: 'radio', grup: 'saat', deger: s.dakika, sinif: 'saat' + (s.bos ? '' : ' tutulu'), kapali: !s.bos, secili: secim.saat === s.dakika,
             degisince: function () { secim.saat = s.dakika; uyar(''); cubuguYenile(); },
             icerik: [saatYaz(s.dakika), s.bos ? null : el('span', { class: 'gizli', text: ' dolu' })]
           });

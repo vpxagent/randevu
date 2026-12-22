@@ -1,5 +1,5 @@
 /* Tasarım "Rüzgâr". Önce ortak zemin: renk değişkenleri, erişilebilirlik ve tek etkileşim stili "Mercury" (sıvı metal).
-   Renkler salon.json'dan gelir (randevu.js türetir). %60 uçuk pembe, %30 ahududu, %10 tereyağı sarısı: yalnızca .dugme.ana */
+   Renkler salon.json'dan gelir (randevu.js türetir). %60 zemin, %30 ana renk, %10 vurgu: yalnızca .dugme.ana */
 :root {
   --zemin: #fde6ec; --metin: #b5134a; --koyu: #57072a; --soluk: #a83a63; --vurgu: #ffe07a; --gumus: #f6d1dc; --secim-yazi: #fff; --gri: #e3dee0; --gri-yazi: #655c60;
   --cizgi: #edb8c9; --yuzey: #f8d7e0; --kenar: #c96a8a; --metin-ustu: #fde6ec; --civa-yazi: #57072a; --vurgu-yazi: #57072a;
@@ -99,7 +99,10 @@ input:checked ~ .govde .damla::after, .dolu > .damla::after { transform: rotate(
 .gecmis { display: grid; place-content: center; color: var(--gri-yazi); }
 .gun .govde, .saat .govde { background: color-mix(in srgb, #fff 62%, var(--zemin)); box-shadow: inset 0 0 0 1.5px var(--kenar); }
 .gun.kapali .govde, .saat.kapali .govde { background: var(--gri); box-shadow: none; }
+/* Dolu: kapalıdan ince çapraz çizgiyle ayrılır */
+.tutulu.kapali .govde { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--gri-yazi) 17%, transparent) 6px 7px), var(--gri); }
 .gun.kapali .ic, .saat.kapali .ic { color: var(--gri-yazi); }
+.tutulu.kapali .ic { color: color-mix(in srgb, var(--gri-yazi) 72%, #000); }
 .gun.kapali b, .saat.kapali .ic { text-decoration: line-through; }
 .saat-grubu { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 1rem; }
 .saat-grubu legend { font: 700 .9375rem/1.4 var(--govde), sans-serif; color: var(--koyu); margin-bottom: .5rem; }
@@ -173,6 +176,7 @@ input:checked ~ .govde .damla::after, .dolu > .damla::after { transform: rotate(
 .hizmet { flex: 1 1 calc(50% - 5px); min-width: 0; height: 236px; border-radius: 26px; overflow: hidden; display: flex; align-items: flex-end; padding: 8px; isolation: isolate; }
 @media (max-width: 699px) { .liste > .hizmet:nth-of-type(3n+1):not(:nth-last-of-type(2)):not(.yazili) { flex-basis: 100%; height: 250px; } }
 .gorsel { position: absolute; inset: 0; z-index: -1; background: var(--cizgi); }
+.gorsel img, .secilenler img { filter: var(--suzgec, none); }
 .gorsel img { width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ak); }
 .hizmet:hover .gorsel img, .hizmet:has(:checked) .gorsel img { transform: scale(1.06); }
 .hizmet:has(:checked) { box-shadow: 0 0 0 4px var(--metin); }
@@ -233,9 +237,9 @@ input:checked ~ .govde .damla::after, .dolu > .damla::after { transform: rotate(
   .liste > .hizmet:first-of-type:nth-last-of-type(n+3) { flex-grow: 1.7; }
 }
 
-/* Yatay tablet ve telefon: yüz bütün görünsün diye fotoğraf ortada durur, yanları fotoğrafın pembesine karışır */
+/* Yatay tablet ve telefon: yüz bütün görünsün diye fotoğraf ortada durur, yanları fotoğrafın zemin rengine karışır */
 @media (max-width: 1099px) and (min-aspect-ratio: 1/1) {
-  .kahraman { background: linear-gradient(#fd809d calc(var(--ad) - 60px), var(--koyu) calc(var(--ad) + 100px)); }
+  .kahraman { background: linear-gradient(var(--foto-zemini) calc(var(--ad) - 60px), var(--koyu) calc(var(--ad) + 100px)); }
   .kahraman img { --boy: calc(var(--ad) / .5); left: 50%; width: calc(var(--boy) * .622); translate: -50% 0; mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
 }
 

@@ -3,16 +3,17 @@
   "ad": "Lâlin Perçem",
   "tur": "Saç ve güzellik salonu",
   "logo": "",
-  "foto": "../gorsel/kahraman.webp",
+  "tema": "canli",
+  "foto": "",
   "adres": "Örnek Mahallesi, Perçem Sokağı No: 7, Şehitkamil / Gaziantep",
   "haritaLinki": "",
   "whatsapp": "905000000000",
   "instagram": "https://www.instagram.com/",
 
   "renkler": {
-    "zemin": "#FDE6EC",
-    "metin": "#B5134A",
-    "vurgu": "#FFE07A"
+    "zemin": "",
+    "metin": "",
+    "vurgu": ""
   },
 
   "calismaSaatleri": {
